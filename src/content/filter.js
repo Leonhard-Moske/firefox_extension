@@ -24,6 +24,7 @@ if (!YTD.filter) {
     let observerPoll = null;
     let watchdogTimer = null;
     let warnedEmpty = false;
+    let debugSamples = 0;
 
     async function refreshData() {
       try {
@@ -37,6 +38,9 @@ if (!YTD.filter) {
           names: new Set(data.names)
         };
         warnedEmpty = false;
+        YTD.log.info(
+          `filter data: ready=${ready} ids=${sets.ids.size} handles=${sets.handles.size} names=${sets.names.size}`
+        );
         schedule();
       } catch (e) {
         /* background mid-reload; next navigation retries */
@@ -100,6 +104,12 @@ if (!YTD.filter) {
             YTD.log.warn(
               `hiding unresolvable sidebar card <${card.tagName.toLowerCase()}> (fail closed)`
             );
+          } else if (debugSamples < 3) {
+            // A few per pass, so a mass mismatch is diagnosable from the console.
+            debugSamples++;
+            YTD.log.info(
+              `hiding <${card.tagName.toLowerCase()}> resolved ${resolved.tier}:"${resolved.key}" — not in subscriptions`
+            );
           }
           hide(card);
         }
@@ -140,6 +150,7 @@ if (!YTD.filter) {
     }
 
     function run() {
+      debugSamples = 0;
       processShortsLinks();
       if (!filterEnabled) return;
       if (!ready && !warnedEmpty) {
