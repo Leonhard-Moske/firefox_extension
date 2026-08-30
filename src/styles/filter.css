@@ -1,0 +1,12 @@
+/*
+ * Hiding rule for the extension's OWN marker attribute (not a YouTube
+ * selector, so the selectors.js hard rule does not apply).
+ *
+ * Filtered cards are hidden, not removed from the DOM: removing nodes from
+ * YouTube's Polymer-managed lists makes it re-stamp them, and the shortened
+ * sidebar makes the continuation loader backfill it — both cause an endless
+ * filter/reload loop. display:none reflows the layout identically.
+ */
+[data-ytd-filtered] {
+  display: none !important;
+}

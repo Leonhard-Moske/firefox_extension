@@ -35,7 +35,11 @@ if (!YTD.selectors) {
         "#video-title",
         ".yt-lockup-metadata-view-model-wiz__title",
         ".yt-lockup-metadata-view-model__title"
-      ]
+      ],
+      // The infinite-scroll trigger at the bottom of the sidebar. Hidden
+      // after filtering: a filtered (shorter) sidebar keeps this trigger in
+      // view, so YouTube would otherwise backfill it endlessly.
+      sidebarContinuation: "ytd-continuation-item-renderer"
     },
 
     endscreen: {

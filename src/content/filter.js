@@ -76,6 +76,13 @@ if (!YTD.filter) {
       return `${titleEl ? titleEl.textContent.trim() : ""}|${nameEl ? nameEl.textContent.trim() : ""}`;
     }
 
+    // Filtered nodes are HIDDEN via data-ytd-filtered (see filter.css), never
+    // removed: removal makes YouTube's Polymer lists re-stamp the nodes and
+    // the continuation loader backfill the sidebar — an endless loop.
+    function hide(el) {
+      el.dataset.ytdFiltered = "1";
+    }
+
     function processSidebar() {
       const container = document.querySelector(SEL.watch.sidebarContainer);
       if (!container) return;
@@ -85,16 +92,24 @@ if (!YTD.filter) {
         const fp = cardFingerprint(card);
         if (fp !== "|" && card.dataset.ytdChecked === fp) continue;
         const resolved = resolveChannel(card);
+        card.dataset.ytdChecked = fp;
         if (isSubscribed(resolved)) {
-          card.dataset.ytdChecked = fp;
+          delete card.dataset.ytdFiltered; // recycled node was hidden before
         } else {
           if (!resolved) {
             YTD.log.warn(
-              `removing unresolvable sidebar card <${card.tagName.toLowerCase()}> (fail closed)`
+              `hiding unresolvable sidebar card <${card.tagName.toLowerCase()}> (fail closed)`
             );
           }
-          card.remove();
+          hide(card);
         }
+      }
+      // Stop the backfill loop: with cards filtered out, the sidebar is short
+      // enough that the infinite-scroll trigger stays in view and would load
+      // more (filtered) batches forever. The sidebar is capped at the
+      // survivors of the initial batch instead.
+      for (const cont of container.querySelectorAll(SEL.watch.sidebarContinuation)) {
+        hide(cont);
       }
     }
 
@@ -105,9 +120,12 @@ if (!YTD.filter) {
         const info = tile.querySelector(SEL.endscreen.cardInfo);
         const text = info ? info.textContent : tile.getAttribute("aria-label") || "";
         const name = text.split(SEL.endscreen.infoSeparator)[0].trim().toLowerCase();
-        if (name && sets.names.has(name)) continue;
-        if (!name) YTD.log.warn("removing unresolvable endscreen tile (fail closed)");
-        tile.remove();
+        if (name && sets.names.has(name)) {
+          delete tile.dataset.ytdFiltered;
+          continue;
+        }
+        if (!name) YTD.log.warn("hiding unresolvable endscreen tile (fail closed)");
+        hide(tile);
       }
     }
 
@@ -117,7 +135,7 @@ if (!YTD.filter) {
     function processShortsLinks() {
       for (const link of document.querySelectorAll(SEL.shortsJs.anyShortsLink)) {
         const card = link.closest(SEL.shortsJs.removableAncestors.join(","));
-        if (card) card.remove();
+        if (card) hide(card);
       }
     }
 

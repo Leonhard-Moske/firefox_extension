@@ -132,6 +132,7 @@ var YTD = globalThis.YTD || (globalThis.YTD = {});
       });
       if (probe && probe[0] === "yes") continue; // declared scripts already ran
       await browser.tabs.insertCSS(tab.id, { file: "/src/styles/shorts.css" });
+      await browser.tabs.insertCSS(tab.id, { file: "/src/styles/filter.css" });
       for (const file of CONTENT_FILES) {
         await browser.tabs.executeScript(tab.id, { file, runAt: "document_idle" });
       }

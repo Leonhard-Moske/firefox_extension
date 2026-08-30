@@ -34,7 +34,7 @@
     {
       "matches": ["*://www.youtube.com/*", "*://music.youtube.com/*"],
       "run_at": "document_start",
-      "css": ["src/styles/shorts.css"],
+      "css": ["src/styles/shorts.css", "src/styles/filter.css"],
       "js": [
         "src/config/constants.js",
         "src/config/selectors.js",
