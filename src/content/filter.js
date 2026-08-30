@@ -25,6 +25,8 @@ if (!YTD.filter) {
     let watchdogTimer = null;
     let warnedEmpty = false;
     let debugSamples = 0;
+    let continuationStyle = null;
+    let runawayTripped = false;
 
     async function refreshData() {
       try {
@@ -38,6 +40,7 @@ if (!YTD.filter) {
           names: new Set(data.names)
         };
         warnedEmpty = false;
+        syncContinuationStyle();
         YTD.log.info(
           `filter data: ready=${ready} ids=${sets.ids.size} handles=${sets.handles.size} names=${sets.names.size}`
         );
@@ -87,10 +90,39 @@ if (!YTD.filter) {
       el.dataset.ytdFiltered = "1";
     }
 
+    // The sidebar's infinite-scroll trigger must NEVER render visibly: each
+    // backfill batch arrives with a fresh trigger, and hiding it from a
+    // (debounced) JS pass leaves a window in which it fires the next fetch —
+    // an unbounded fetch/DOM-growth loop that can OOM the browser. Only a
+    // stylesheet rule applies at node insertion, before any intersection
+    // observer runs. Injected dynamically so it tracks filterEnabled.
+    function syncContinuationStyle() {
+      if (filterEnabled && !continuationStyle) {
+        continuationStyle = document.createElement("style");
+        continuationStyle.textContent =
+          `${SEL.watch.sidebarContainer} ${SEL.watch.sidebarContinuation} { display: none !important; }`;
+        document.documentElement.appendChild(continuationStyle);
+      } else if (!filterEnabled && continuationStyle) {
+        continuationStyle.remove();
+        continuationStyle = null;
+      }
+    }
+
     function processSidebar() {
       const container = document.querySelector(SEL.watch.sidebarContainer);
       if (!container) return;
-      for (const card of SEL.qa(container, SEL.watch.sidebarCards)) {
+      const cards = SEL.qa(container, SEL.watch.sidebarCards);
+      // Circuit breaker: a sidebar this size means some feedback loop is
+      // refilling it. Stop observing rather than eat RAM until the OOM
+      // killer takes the browser down.
+      if (cards.length > 400 && !runawayTripped) {
+        runawayTripped = true;
+        if (sidebarObserver) sidebarObserver.disconnect();
+        YTD.log.warn(
+          `sidebar grew to ${cards.length} cards — runaway backfill suspected; filter observer disconnected until the next navigation`
+        );
+      }
+      for (const card of cards) {
         // YouTube recycles DOM nodes with new content, so a processed mark
         // only counts while the content behind it is unchanged.
         const fp = cardFingerprint(card);
@@ -113,13 +145,6 @@ if (!YTD.filter) {
           }
           hide(card);
         }
-      }
-      // Stop the backfill loop: with cards filtered out, the sidebar is short
-      // enough that the infinite-scroll trigger stays in view and would load
-      // more (filtered) batches forever. The sidebar is capped at the
-      // survivors of the initial batch instead.
-      for (const cont of container.querySelectorAll(SEL.watch.sidebarContinuation)) {
-        hide(cont);
       }
     }
 
@@ -172,7 +197,7 @@ if (!YTD.filter) {
 
     function ensureObservers() {
       const sidebar = document.querySelector(SEL.watch.sidebarContainer);
-      if (sidebar && sidebar !== observedSidebar) {
+      if (sidebar && sidebar !== observedSidebar && !runawayTripped) {
         if (sidebarObserver) sidebarObserver.disconnect();
         sidebarObserver = new MutationObserver(schedule);
         sidebarObserver.observe(sidebar, { childList: true, subtree: true });
@@ -205,6 +230,10 @@ if (!YTD.filter) {
     }
 
     function onNavigation() {
+      if (runawayTripped) {
+        runawayTripped = false;
+        observedSidebar = null; // reattach a fresh observer for the new page
+      }
       schedule();
       // Containers appear late after SPA navigation: poll until both exist.
       clearInterval(observerPoll);
