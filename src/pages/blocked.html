@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Daily budget spent</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 90vh;
+      margin: 0;
+      color: #1a1a1a;
+      background: #fff;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { color: #e6e6e6; background: #1c1b22; }
+    }
+    main { text-align: center; max-width: 30rem; padding: 1rem; }
+    h1 { font-size: 1.6rem; }
+    p { font-size: 1.1rem; margin: 0.8rem 0; }
+    #reset { opacity: 0.7; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Daily YouTube budget spent</h1>
+    <p id="usage">…</p>
+    <p id="reset"></p>
+  </main>
+  <script src="../config/constants.js"></script>
+  <script src="blocked.js"></script>
+</body>
+</html>

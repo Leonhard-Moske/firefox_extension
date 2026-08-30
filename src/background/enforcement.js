@@ -49,6 +49,20 @@ YTD.enforcement = (() => {
       return redirect(C.URLS.WATCH_BASE + shortsId, urlString);
     }
 
+    // 3. Budget exhausted → block /watch on both www and music, except the
+    //    grace video (the one that was mid-play at exhaustion). Everything
+    //    else — feeds, channels, search, playlists — stays reachable.
+    if (
+      S.cache.config.timerEnabled &&
+      url.pathname === "/watch" &&
+      YTD.timer.isExhausted()
+    ) {
+      const videoId = url.searchParams.get("v");
+      if (!videoId || videoId !== S.cache.usage.graceVideoId) {
+        return redirect(browser.runtime.getURL("src/pages/blocked.html"), urlString);
+      }
+    }
+
     return ALLOW;
   }
 
