@@ -27,6 +27,7 @@ if (!YTD.filter) {
     let debugSamples = 0;
     let continuationStyle = null;
     let runawayTripped = false;
+    let sidebarPopulated = false;
 
     async function refreshData() {
       try {
@@ -90,19 +91,22 @@ if (!YTD.filter) {
       el.dataset.ytdFiltered = "1";
     }
 
-    // The sidebar's infinite-scroll trigger must NEVER render visibly: each
-    // backfill batch arrives with a fresh trigger, and hiding it from a
-    // (debounced) JS pass leaves a window in which it fires the next fetch —
-    // an unbounded fetch/DOM-growth loop that can OOM the browser. Only a
-    // stylesheet rule applies at node insertion, before any intersection
-    // observer runs. Injected dynamically so it tracks filterEnabled.
+    // The sidebar's INITIAL content arrives through the same continuation
+    // trigger that later drives infinite-scroll backfill, so the trigger must
+    // be allowed until the first batch of cards has landed and suppressed
+    // afterwards. Suppressed via a stylesheet rule because it applies at node
+    // insertion, before any intersection observer runs — hiding fresh
+    // triggers from a debounced JS pass leaves a window in which each one
+    // fires the next fetch, an unbounded fetch/DOM-growth loop that can OOM
+    // the browser.
     function syncContinuationStyle() {
-      if (filterEnabled && !continuationStyle) {
+      const wantSuppressed = filterEnabled && sidebarPopulated;
+      if (wantSuppressed && !continuationStyle) {
         continuationStyle = document.createElement("style");
         continuationStyle.textContent =
           `${SEL.watch.sidebarContainer} ${SEL.watch.sidebarContinuation} { display: none !important; }`;
         document.documentElement.appendChild(continuationStyle);
-      } else if (!filterEnabled && continuationStyle) {
+      } else if (!wantSuppressed && continuationStyle) {
         continuationStyle.remove();
         continuationStyle = null;
       }
@@ -112,6 +116,10 @@ if (!YTD.filter) {
       const container = document.querySelector(SEL.watch.sidebarContainer);
       if (!container) return;
       const cards = SEL.qa(container, SEL.watch.sidebarCards);
+      if (cards.length > 0 && !sidebarPopulated) {
+        sidebarPopulated = true;
+        syncContinuationStyle(); // first batch landed — stop further backfill
+      }
       // Circuit breaker: a sidebar this size means some feedback loop is
       // refilling it. Stop observing rather than eat RAM until the OOM
       // killer takes the browser down.
@@ -234,6 +242,11 @@ if (!YTD.filter) {
         runawayTripped = false;
         observedSidebar = null; // reattach a fresh observer for the new page
       }
+      // Let the next page's initial sidebar batch load again. SPA navigations
+      // usually repopulate the sidebar directly (re-suppressed on the next
+      // filter pass); a stray single fetch in between is harmless.
+      sidebarPopulated = false;
+      syncContinuationStyle();
       schedule();
       // Containers appear late after SPA navigation: poll until both exist.
       clearInterval(observerPoll);
