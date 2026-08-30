@@ -1,0 +1,34 @@
+{
+  "manifest_version": 2,
+  "name": "YouTube Discipline",
+  "version": "0.1.0",
+  "description": "Subscription-only YouTube recommendations and a daily playback time budget.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "youtube-discipline@leonhard",
+      "strict_min_version": "121.0"
+    }
+  },
+  "permissions": [
+    "storage",
+    "webRequest",
+    "webRequestBlocking",
+    "tabs",
+    "alarms",
+    "downloads",
+    "*://*.youtube.com/*"
+  ],
+  "background": {
+    "persistent": true,
+    "scripts": [
+      "src/config/constants.js",
+      "src/config/selectors.js",
+      "src/background/storage.js",
+      "src/background/index.js"
+    ]
+  },
+  "options_ui": {
+    "page": "src/pages/options.html",
+    "open_in_tab": true
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "youtube-discipline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Firefox extension: subscription-only YouTube recommendations and a daily playback time budget.",
+  "scripts": {
+    "start": "web-ext run",
+    "lint": "web-ext lint --self-hosted",
+    "build": "web-ext build"
+  },
+  "devDependencies": {
+    "web-ext": "^8.10.0"
+  },
+  "webExt": {
+    "ignoreFiles": [
+      "youtube-discipline-spec.md",
+      "package.json",
+      "package-lock.json",
+      "node_modules"
+    ]
+  }
+}
