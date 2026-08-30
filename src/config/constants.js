@@ -10,6 +10,13 @@ if (!YTD.constants) {
     // browser was frozen, so credit at most this much.
     ACCRUAL_CLAMP_MS: 30000,
     FILTER_DEBOUNCE_MS: 100,
+    // Scroll-driven sidebar loading: one continuation batch is allowed per
+    // scroll gesture near the sidebar's end, within this window, up to the
+    // per-page limit.
+    FILTER_BATCH_WINDOW_MS: 1000,
+    FILTER_EXTRA_BATCH_LIMIT: 20,
+    FILTER_SCROLL_MARGIN_PX: 600,
+    FILTER_SCROLL_THROTTLE_MS: 500,
     NAV_POLL_MS: 1000,
     AUTOPLAY_POLL_MS: 500,
     AUTOPLAY_POLL_TIMEOUT_MS: 10000,

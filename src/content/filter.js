@@ -28,6 +28,9 @@ if (!YTD.filter) {
     let continuationStyle = null;
     let runawayTripped = false;
     let sidebarPopulated = false;
+    let extraBatches = 0;
+    let batchWindowTimer = null;
+    let lastScrollCheck = 0;
 
     async function refreshData() {
       try {
@@ -100,7 +103,7 @@ if (!YTD.filter) {
     // fires the next fetch, an unbounded fetch/DOM-growth loop that can OOM
     // the browser.
     function syncContinuationStyle() {
-      const wantSuppressed = filterEnabled && sidebarPopulated;
+      const wantSuppressed = filterEnabled && sidebarPopulated && !batchWindowTimer;
       if (wantSuppressed && !continuationStyle) {
         continuationStyle = document.createElement("style");
         continuationStyle.textContent =
@@ -110,6 +113,31 @@ if (!YTD.filter) {
         continuationStyle.remove();
         continuationStyle = null;
       }
+    }
+
+    // Scroll-driven load-more: un-suppress the continuation trigger for one
+    // short window per scroll gesture near the sidebar's end. Requires real
+    // scroll events, so a filtered-short sidebar cannot re-enter the
+    // automatic backfill loop on its own.
+    function allowOneBatch() {
+      if (batchWindowTimer || extraBatches >= C.FILTER_EXTRA_BATCH_LIMIT) return;
+      extraBatches++;
+      batchWindowTimer = setTimeout(() => {
+        batchWindowTimer = null;
+        syncContinuationStyle(); // window over: suppress again
+      }, C.FILTER_BATCH_WINDOW_MS);
+      syncContinuationStyle(); // lifts the style while the window is open
+    }
+
+    function onScroll() {
+      const now = Date.now();
+      if (now - lastScrollCheck < C.FILTER_SCROLL_THROTTLE_MS) return;
+      lastScrollCheck = now;
+      if (!filterEnabled || runawayTripped || !sidebarPopulated) return;
+      const container = document.querySelector(SEL.watch.sidebarContainer);
+      if (!container) return;
+      const bottom = container.getBoundingClientRect().bottom;
+      if (bottom < window.innerHeight + C.FILTER_SCROLL_MARGIN_PX) allowOneBatch();
     }
 
     function processSidebar() {
@@ -246,6 +274,9 @@ if (!YTD.filter) {
       // usually repopulate the sidebar directly (re-suppressed on the next
       // filter pass); a stray single fetch in between is harmless.
       sidebarPopulated = false;
+      extraBatches = 0;
+      clearTimeout(batchWindowTimer);
+      batchWindowTimer = null;
       syncContinuationStyle();
       schedule();
       // Containers appear late after SPA navigation: poll until both exist.
@@ -269,7 +300,10 @@ if (!YTD.filter) {
     });
 
     if (isMainSite) {
-      refreshData().then(() => YTD.nav.onNavigate(onNavigation));
+      refreshData().then(() => {
+        YTD.nav.onNavigate(onNavigation);
+        window.addEventListener("scroll", onScroll, { passive: true });
+      });
     }
 
     return { refreshData };
