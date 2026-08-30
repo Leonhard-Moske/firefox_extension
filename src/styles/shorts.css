@@ -1,0 +1,39 @@
+/*
+ * Static Shorts hiding — injected at document_start so there is no flash.
+ *
+ * Selector-literal EXCEPTION to the "all selectors live in
+ * src/config/selectors.js" hard rule: CSS cannot read JS. When YouTube's DOM
+ * changes, check this file alongside selectors.js.
+ *
+ * :has() requires Firefox >= 121 (enforced via strict_min_version).
+ */
+
+/* Shorts shelves in home/subscriptions feeds and search */
+ytd-rich-shelf-renderer[is-shorts],
+ytd-reel-shelf-renderer,
+ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+grid-shelf-view-model:has(a[href^="/shorts"]) {
+  display: none !important;
+}
+
+/* Individual Shorts cards anywhere: search results, grids, watch sidebar */
+ytd-video-renderer:has(a[href^="/shorts/"]),
+ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+ytd-grid-video-renderer:has(a[href^="/shorts/"]),
+ytd-compact-video-renderer:has(a[href^="/shorts/"]),
+yt-lockup-view-model:has(a[href^="/shorts/"]) {
+  display: none !important;
+}
+
+/* Shorts entry in the left navigation guide (full and mini) */
+ytd-guide-entry-renderer:has(a[href^="/shorts"]),
+ytd-mini-guide-entry-renderer:has(a[href^="/shorts"]) {
+  display: none !important;
+}
+
+/* Shorts tab on channel pages (anchor-based and title-attribute variants) */
+yt-tab-shape:has(> a[href*="/shorts"]),
+yt-tab-shape[tab-title="Shorts"],
+tp-yt-paper-tab:has(a[href*="/shorts"]) {
+  display: none !important;
+}

@@ -24,9 +24,31 @@
       "src/config/constants.js",
       "src/config/selectors.js",
       "src/background/storage.js",
+      "src/background/enforcement.js",
       "src/background/index.js"
     ]
   },
+  "content_scripts": [
+    {
+      "matches": ["*://www.youtube.com/*", "*://music.youtube.com/*"],
+      "run_at": "document_start",
+      "css": ["src/styles/shorts.css"],
+      "js": [
+        "src/config/constants.js",
+        "src/config/selectors.js",
+        "src/content/shorts.js"
+      ]
+    },
+    {
+      "matches": ["*://www.youtube.com/*", "*://music.youtube.com/*"],
+      "run_at": "document_idle",
+      "js": [
+        "src/config/constants.js",
+        "src/config/selectors.js",
+        "src/content/navigation.js"
+      ]
+    }
+  ],
   "options_ui": {
     "page": "src/pages/options.html",
     "open_in_tab": true

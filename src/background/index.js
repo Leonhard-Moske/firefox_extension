@@ -21,6 +21,8 @@ var YTD = globalThis.YTD || (globalThis.YTD = {});
   YTD.broadcast = broadcast;
 
   const handlers = {
+    [C.MSG.CHECK_NAVIGATION]: (msg) => YTD.enforcement.decide(msg.url),
+
     [C.MSG.GET_STATE]: async () => ({
       config: S.cache.config,
       usage: S.cache.usage,
@@ -47,6 +49,19 @@ var YTD = globalThis.YTD || (globalThis.YTD = {});
     if (!handler) return undefined;
     return Promise.resolve(handler(msg, sender));
   });
+
+  // Full-page loads (typed URLs included) go through the same rule engine
+  // as SPA navigations.
+  browser.webRequest.onBeforeRequest.addListener(
+    (details) => {
+      const decision = YTD.enforcement.decide(details.url);
+      return decision.action === "redirect"
+        ? { redirectUrl: decision.redirectUrl }
+        : {};
+    },
+    { urls: ["*://*.youtube.com/*"], types: ["main_frame"] },
+    ["blocking"]
+  );
 
   YTD.log.info("background ready");
 })();
