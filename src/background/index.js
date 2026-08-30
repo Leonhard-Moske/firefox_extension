@@ -36,7 +36,15 @@ var YTD = globalThis.YTD || (globalThis.YTD = {});
   }
 
   const handlers = {
-    [C.MSG.CHECK_NAVIGATION]: (msg) => YTD.enforcement.decide(msg.url),
+    [C.MSG.PLAYBACK_STATE]: (msg, sender) => {
+      if (sender.tab) YTD.timer.reportPlayback(sender.tab.id, msg);
+      return { ok: true };
+    },
+
+    [C.MSG.CHECK_NAVIGATION]: (msg, sender) => {
+      if (sender.tab) YTD.timer.handleGraceNavigation(sender.tab.id, msg.url);
+      return YTD.enforcement.decide(msg.url);
+    },
 
     [C.MSG.GET_FILTER_DATA]: () => filterData(),
 
@@ -73,6 +81,7 @@ var YTD = globalThis.YTD || (globalThis.YTD = {});
   // as SPA navigations.
   browser.webRequest.onBeforeRequest.addListener(
     (details) => {
+      YTD.timer.handleGraceNavigation(details.tabId, details.url);
       const decision = YTD.enforcement.decide(details.url);
       return decision.action === "redirect"
         ? { redirectUrl: decision.redirectUrl }
@@ -90,6 +99,48 @@ var YTD = globalThis.YTD || (globalThis.YTD = {});
     if (alarm.name === "subs-refresh") YTD.subscriptions.ensureFresh();
   });
   YTD.subscriptions.ensureFresh();
+
+  browser.tabs.onRemoved.addListener((tabId) => YTD.timer.tabRemoved(tabId));
+  YTD.timer.start();
+
+  // Restart pickup: declared content scripts do not run in tabs that were
+  // already open when the extension (re)started, so inject them
+  // programmatically. A freshly injected reporter sends reason:"initial" for
+  // an already-playing video, so accrual resumes within seconds.
+  const CONTENT_FILES = [
+    "/src/config/constants.js",
+    "/src/config/selectors.js",
+    "/src/content/shorts.js",
+    "/src/content/navigation.js",
+    "/src/content/playback-reporter.js",
+    "/src/content/autoplay.js",
+    "/src/content/filter.js"
+  ];
+  const openTabs = await browser.tabs.query({
+    url: ["*://www.youtube.com/*", "*://music.youtube.com/*"]
+  });
+  const graceId = S.cache.usage.graceVideoId;
+  let graceTabSeen = false;
+  for (const tab of openTabs) {
+    if (graceId && C.parseWatchId(tab.url || "") === graceId) {
+      graceTabSeen = true;
+      YTD.timer.adoptGraceTab(tab.id);
+    }
+    try {
+      const probe = await browser.tabs.executeScript(tab.id, {
+        code: "window.__ytdInjected === true ? 'yes' : ((window.__ytdInjected = true), 'no')"
+      });
+      if (probe && probe[0] === "yes") continue; // declared scripts already ran
+      await browser.tabs.insertCSS(tab.id, { file: "/src/styles/shorts.css" });
+      for (const file of CONTENT_FILES) {
+        await browser.tabs.executeScript(tab.id, { file, runAt: "document_idle" });
+      }
+    } catch (e) {
+      // Discarded/unloaded tab; content scripts attach on its next real load.
+    }
+  }
+  // A persisted grace video with no tab still on it is a free replay — drop it.
+  if (graceId && !graceTabSeen) YTD.timer.clearGrace();
 
   YTD.log.info("background ready");
 })();

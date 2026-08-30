@@ -25,6 +25,7 @@
       "src/config/selectors.js",
       "src/background/storage.js",
       "src/background/subscriptions.js",
+      "src/background/timer.js",
       "src/background/enforcement.js",
       "src/background/index.js"
     ]
@@ -47,6 +48,7 @@
         "src/config/constants.js",
         "src/config/selectors.js",
         "src/content/navigation.js",
+        "src/content/playback-reporter.js",
         "src/content/autoplay.js",
         "src/content/filter.js"
       ]
