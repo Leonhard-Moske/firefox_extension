@@ -24,6 +24,7 @@
       "src/config/constants.js",
       "src/config/selectors.js",
       "src/background/storage.js",
+      "src/background/subscriptions.js",
       "src/background/enforcement.js",
       "src/background/index.js"
     ]

@@ -20,8 +20,27 @@ var YTD = globalThis.YTD || (globalThis.YTD = {});
   }
   YTD.broadcast = broadcast;
 
+  function filterData() {
+    const subs = S.cache.subscriptions;
+    const idx = YTD.subscriptions.getIndex();
+    return {
+      filterEnabled: S.cache.config.filterEnabled,
+      // ready:false means no subscription cache has EVER existed; the filter
+      // then removes everything (fail closed) and logs loudly.
+      ready: subs !== null,
+      ids: [...idx.ids],
+      handles: [...idx.handles],
+      names: [...idx.names],
+      fetchedAt: subs ? subs.fetchedAt : null
+    };
+  }
+
   const handlers = {
     [C.MSG.CHECK_NAVIGATION]: (msg) => YTD.enforcement.decide(msg.url),
+
+    [C.MSG.GET_FILTER_DATA]: () => filterData(),
+
+    [C.MSG.REFRESH_SUBSCRIPTIONS]: () => YTD.subscriptions.refresh(),
 
     [C.MSG.GET_STATE]: async () => ({
       config: S.cache.config,
@@ -62,6 +81,15 @@ var YTD = globalThis.YTD || (globalThis.YTD = {});
     { urls: ["*://*.youtube.com/*"], types: ["main_frame"] },
     ["blocking"]
   );
+
+  // Periodic staleness check for the subscription cache; the actual refresh
+  // cadence is config.subscriptionRefreshDays. Also run once now, which
+  // covers first run.
+  browser.alarms.create("subs-refresh", { periodInMinutes: 360 });
+  browser.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === "subs-refresh") YTD.subscriptions.ensureFresh();
+  });
+  YTD.subscriptions.ensureFresh();
 
   YTD.log.info("background ready");
 })();

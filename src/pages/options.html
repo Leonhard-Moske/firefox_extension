@@ -36,6 +36,8 @@
 <body>
   <h1>YouTube Discipline</h1>
 
+  <div id="subs-error" class="error" hidden></div>
+
   <section>
     <label>
       <input type="checkbox" id="filter-enabled">
@@ -49,6 +51,12 @@
       Daily budget (minutes)
       <input type="number" id="budget" min="1" max="1440">
     </label>
+  </section>
+
+  <section>
+    <h2>Subscriptions</h2>
+    <p id="subs-status" class="muted"></p>
+    <button id="refresh-subs">Refresh subscriptions now</button>
   </section>
 
   <script src="../config/constants.js"></script>
