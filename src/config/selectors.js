@@ -24,7 +24,12 @@ if (!YTD.selectors) {
       ],
       cardChannelLink:
         'a[href^="/@"], a[href^="/channel/"], a[href*="youtube.com/@"], a[href*="youtube.com/channel/"]',
+      // Ordered newest-first: YouTube moved from ytd-* elements over
+      // yt-lockup-view-model-wiz__* BEM classes to camelCase utility classes
+      // (ytLockupViewModel*); several generations may coexist.
       cardChannelName: [
+        ".ytContentMetadataViewModelMetadataRow .ytContentMetadataViewModelMetadataText",
+        "yt-content-metadata-view-model span[role='text']",
         "ytd-channel-name #text",
         ".yt-lockup-metadata-view-model-wiz__metadata-row span",
         ".yt-lockup-metadata-view-model__metadata-row span",
@@ -32,6 +37,7 @@ if (!YTD.selectors) {
         ".yt-content-metadata-view-model__metadata-row span"
       ],
       cardTitle: [
+        ".ytLockupMetadataViewModelTitle",
         "#video-title",
         ".yt-lockup-metadata-view-model-wiz__title",
         ".yt-lockup-metadata-view-model__title"
@@ -86,6 +92,11 @@ if (!YTD.selectors) {
     expectations: [
       { pathPattern: /^\/watch/, key: "watch.sidebarContainer" },
       { pathPattern: /^\/watch/, key: "watch.sidebarCards", withinKey: "watch.sidebarContainer" },
+      // Inner card anatomy: cards can be found while their title/channel
+      // markup went stale — that silently fail-closes the whole sidebar, so
+      // it must be loud.
+      { pathPattern: /^\/watch/, key: "watch.cardTitle", withinKey: "watch.sidebarContainer" },
+      { pathPattern: /^\/watch/, key: "watch.cardChannelName", withinKey: "watch.sidebarContainer" },
       { pathPattern: /^\/watch/, key: "player.mainVideo" }
     ]
   };
